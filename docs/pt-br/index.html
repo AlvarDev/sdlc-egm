@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Spec-Driven Development com Antigravity e o Elephant-Goldfish Model (EGM)</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+    .code-block-wrapper {
+      position: relative;
+      margin: 14px 0;
+    }
+    google-codelab-step .code-block-wrapper pre {
+      margin: 0;
+      padding: 14px 76px 14px 14px;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+    .code-block-actions {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      display: flex;
+      gap: 2px;
+      z-index: 2;
+    }
+    .code-action-btn {
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      color: #bdc1c6;
+      cursor: pointer;
+      padding: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .code-action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .code-action-btn .material-icons {
+      font-size: 18px;
+    }
+    .code-action-btn.copied {
+      color: #81c995;
+    }
+    body.code-light google-codelab-step pre {
+      background-color: #f1f3f4;
+      color: #202124;
+      border: 1px solid #dadce0;
+    }
+    body.code-light .code-action-btn {
+      color: #5f6368;
+    }
+    body.code-light .code-action-btn:hover {
+      background: rgba(32, 33, 36, 0.08);
+      color: #202124;
+    }
+    body.code-light .code-action-btn.copied {
+      color: #1e8e3e;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab id="sdd-egm-antigravity-pt-br"
+                  title="Spec-Driven Development com Antigravity e o Elephant-Goldfish Model (EGM)"
+                  environment="web">
+
+    <google-codelab-step label="Visão Geral" duration="5">
+      <google-codelab-about codelab-title="Spec-Driven Development com Antigravity e o Elephant-Goldfish Model (EGM)"
+                            last-updated="2026-12-12T12:00:00Z"
+                            authors="AlvarDev">
+      </google-codelab-about>
+
+      <p>Bem-vindo(a) ao workshop prático sobre <strong>Spec-Driven Development (SDD)</strong> com <strong>Google Antigravity</strong> e o <strong>Elephant-Goldfish Model (EGM)</strong>.</p>
+      <p class="image-container"><img alt="Elephant-Goldfish Model (EGM)" src="../img/og-egm.png"></p>
+      <p>Em vez de &ldquo;vibe coding&rdquo; sem estrutura (pedir para uma IA escrever código direto e torcer para dar certo), o Spec-Driven Development trata sua <strong>especificação técnica</strong> como a fonte única da verdade (<em>Single Source of Truth</em>). Neste workshop, você vai levar o SDD além usando o plugin open-source <a href="https://github.com/google/elephant-goldfish-model" target="_blank">Elephant-Goldfish Model (EGM)</a>:</p>
+      <ul>
+        <li><strong>O Elephant (Contexto de Longo Prazo)</strong>: Colabora com você para levantar requisitos, avaliar trade-offs arquiteturais e redigir uma especificação formal (<code>docs/designs/retropulse.md</code>)&mdash;sem escrever código de produção.</li>
+        <li><strong>Os Goldfish (Revisores Adversariais Sem Estado)</strong>: Subagentes isolados criados com <strong>zero histórico de conversa</strong> que revisam sua especificação com olhos novos para encontrar premissas implícitas, edge cases esquecidos e ambiguidades antes da primeira linha de código.</li>
+        <li><strong>Você (Arquiteto)</strong>: Toma as decisões arquiteturais, aprova a especificação e governa o alinhamento entre design e código usando <strong>detecção automática de drift</strong>.</li>
+      </ul>
+
+      <h2 class="checklist">O Que Você Vai Construir</h2>
+      <p>Você vai construir o <strong>RetroPulse</strong>, uma aplicação web leve de <em>Sprint Retrospective Board</em>, partindo de uma pasta completamente vazia:</p>
+      <ul>
+        <li><strong>Backend</strong>: Python gerenciado com <code>uv</code> e <strong>FastAPI</strong> (<code>main.py</code>) com estado em memória.</li>
+        <li><strong>Frontend</strong>: Uma interface single-page responsiva de 3 colunas (<code>static/index.html</code>) construída com HTML, CSS e JavaScript puro (<em>Went Well</em>, <em>To Improve</em>, <em>Action Items</em>) com criação de cards e votação (<code>+1</code>).</li>
+        <li><strong>Sem Conta Google Cloud Obrigatória</strong>: Os Passos 1 a 6 rodam <strong>100% localmente</strong> na sua máquina. O Passo 7 é um bônus opcional para fazer o deploy containerizado no <strong>Google Cloud Run</strong>.</li>
+      </ul>
+
+      <h2 class="checklist">O Que Você Vai Aprender</h2>
+      <ul class="checklist">
+        <li>Como transformar uma ideia crua em um <code>concepts_brief.md</code> estruturado usando <code>/egm:egm-brainstorm</code>.</li>
+        <li>Como declarar sua stack (<code>uv</code> + FastAPI) e documentar alternativas rejeitadas em <code>docs/designs/retropulse.md</code> usando <code>/egm:egm-draft</code>.</li>
+        <li>Como executar revisões adversariais sem estado na sua especificação usando <code>/egm:egm-review</code>.</li>
+        <li>Como gerar uma aplicação completa e funcional com um prompt de uma única frase referenciando a spec aprovada.</li>
+        <li>Como detectar tanto edições manuais silenciosas quanto features &ldquo;vibe-coded&rdquo; usando <code>/egm:egm-drift-report</code>.</li>
+      </ul>
+
+      <h2>Pré-requisitos</h2>
+      <ul>
+        <li><a href="https://antigravity.google" target="_blank">Google Antigravity App</a> instalado na sua máquina.</li>
+        <li>Python 3.10+ e <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank">uv</a> instalados localmente.</li>
+        <li><em>(Opcional para o Passo 7)</em> Um projeto no Google Cloud com faturamento ativo e a <a href="https://cloud.google.com/sdk/docs/install" target="_blank">gcloud CLI</a> instalada.</li>
+      </ul>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 1: Instalar o EGM e Configurar o Workspace" duration="5">
+      <p>Você vai começar totalmente do zero em uma pasta vazia&mdash;sem repositório inicial, sem código pronto e sem configuração manual de terminal.</p>
+
+      <h2>1. Instale o Plugin EGM</h2>
+      <p>Abra o <strong>Antigravity App</strong>, clique em <strong>Customizations</strong> na barra lateral esquerda, busque por <code>egm</code>, selecione <strong>Elephant-Goldfish Model</strong> e clique em <strong>Install</strong>.</p>
+      <p class="image-container"><img alt="Instalar Elephant-Goldfish Model em Customizations" src="../img/step1-install-egm.png"></p>
+
+      <aside class="special">
+        <p><strong>Dica:</strong> Se você também tiver a Antigravity CLI (<code>agy</code>) instalada, pode instalar o plugin de qualquer terminal com:<br>
+        <code>agy plugin install https://github.com/google/elephant-goldfish-model</code></p>
+      </aside>
+
+      <h2>2. Crie e Abra uma Pasta Vazia</h2>
+      <ol>
+        <li>Crie uma nova pasta vazia no seu computador chamada <code>retropulse</code>.</li>
+        <li>No <strong>Antigravity App</strong>, clique em <strong>Create Project</strong>, adicione a pasta <code>retropulse</code> (<strong>+ Add Folder</strong>) e clique em <strong>Next</strong>.</li>
+      </ol>
+      <p class="image-container"><img alt="Criar Projeto no Antigravity App" src="../img/step1-create-project.png"></p>
+
+      <p>Sua nova sessão de projeto agora já conta com as skills <code>/egm:*</code> (<code>egm-brainstorm</code>, <code>egm-draft</code>, <code>egm-review</code>, <code>egm-resolve</code> e <code>egm-drift-report</code>) e os subagentes revisores Goldfish prontos para uso.</p>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 2: Brainstorm com o Elephant (/egm:egm-brainstorm)" duration="10">
+      <p>No EGM, você nunca pede para o agente escrever código logo de cara. Em vez disso, inicia uma sessão de ideação com o <strong>Elephant</strong> usando <code>/egm:egm-brainstorm</code>.</p>
+
+      <h2>1. Inicie a Sessão de Brainstorm</h2>
+      <p>Copie e cole o <strong>Prompt 1</strong> no chat do Antigravity:</p>
+      <pre><code>/egm:egm-brainstorm Construa uma aplicação web de Sprint Retro Board ("RetroPulse") onde membros do time possam postar cards em três colunas ("Went Well", "To Improve", "Action Items") e votar (+1) nos cards.</code></pre>
+
+      <h2>2. Responda às Perguntas do Elephant e Declare Sua Stack</h2>
+      <p>Como a pasta <code>retropulse</code> está completamente vazia, o Elephant ainda não conhece seus usuários-alvo, restrições ou qual stack você deseja usar (<code>uv</code> + FastAPI vs. Golang ou Node.js).</p>
+      <p>O Elephant vai entrevistar você no chat sobre problema, usuários, restrições, non-goals, métricas de sucesso e autor.</p>
+
+      <aside class="special">
+        <p><strong>Usa Global Rules ou Skills próprias?</strong><br>
+        Se você já tem <a href="https://antigravity.google/docs/rules#global-rules" target="_blank">Global Rules</a> pessoais (como <code>~/.gemini/GEMINI.md</code>, <code>AGENTS.md</code> ou <strong>Customizations &gt; Rules</strong>) ou skills customizadas configuradas no Antigravity, as perguntas do Elephant podem incluir itens extras alinhados às suas regras (por exemplo, autenticação ou padrões de nuvem). Você pode responder a esses itens extras junto com o <strong>Prompt 2</strong> ou desabilitar temporariamente suas regras globais para ter uma sandbox limpa neste workshop.</p>
+      </aside>
+
+      <p>Copie e cole o <strong>Prompt 2</strong> para responder todas as perguntas de esclarecimento do Elephant e declarar sua arquitetura em um único turno:</p>
+      <pre><code>Aqui estão nossas respostas e restrições arquiteturais:
+- Autor: Participante do Workshop
+- Problema e Alternativas Existentes: Hoje nosso único time de engenharia (até 20 pessoas) usa documentos compartilhados improvisados porque ferramentas SaaS (EasyRetro, Miro) exigem contas externas e armazenam feedbacks de sprint fora da máquina. Precisamos de um board efêmero estritamente local, sem login e sem residência externa de dados.
+- Modelo de Uso e Concorrência: Um único board compartilhado acessado pelos colegas via HTTP (`http://localhost:8000` ou URL local compartilhada) apoiado na memória do servidor — usando requisições REST síncronas padrão via `fetch` ao carregar a página e em ações do usuário (sem necessidade de WebSockets ou Server-Sent Events na v1).
+- Votação e Ciclo de Vida dos Cards: Cada card tem `id`, `text` (não vazio, máximo de 280 caracteres), `category` ("Went Well", "To Improve" ou "Action Items") e `votes` (começando em 0, cliques anônimos ilimitados de `+1` sem limite por usuário ou rastreamento de sessão). Os cards são imutáveis depois de postados — sem edição, exclusão ou movimentação entre colunas.
+- Stack Técnica e Persistência: Python gerenciado com `uv`, usando `fastapi` e `uvicorn` (escolhido sobre Golang ou Node.js pela validação rápida de schemas com Pydantic), servindo um frontend single-page em `static/index.html` feito em HTML, CSS e JavaScript puros. O armazenamento é estritamente uma lista/dicionário em memória no `main.py` (sem SQLite, Postgres ou bancos externos; resetar ao reiniciar o servidor é desejado).
+- Fora de Escopo (Non-Goals) e Métrica de Sucesso: Sem autenticação de usuários, sem atribuição de autor nos cards e sem múltiplos boards/salas. Usuários conseguem abrir `http://localhost:8000`, postar cards em qualquer uma das 3 colunas e votar com tempo de resposta abaixo de 100ms.</code></pre>
+
+      <h2>3. Dispare o Enxame de Goldfish do Brainstorm</h2>
+      <p>Depois de ler suas restrições, o Elephant resume a hipótese ancorada e exibe um menu de confirmação no chat:</p>
+      <ol>
+        <li>Selecione <strong><code>Review with Goldfishes</code></strong>.</li>
+        <li>Nos bastidores, o Elephant dispara <strong>7 subagentes Goldfish sem estado em paralelo</strong> (<em>Contrarian/YAGNI</em>, <em>Cost &amp; Quota</em>, <em>UX &amp; Ergonomics</em>, <em>Migration</em>, <em>Observability</em>, <em>Tech Debt</em> e <em>Inventive Catalyst</em>) para desafiar sua proposta.</li>
+        <li>O Elephant sintetiza os apontamentos e salva <strong><code>concepts_brief.md</code></strong> no seu workspace.</li>
+      </ol>
+
+      <h2>4. Finalize o Brief e Avance para a Redação</h2>
+      <p>O Elephant vai destacar 2 a 3 edge cases levantados pelos revisores Goldfish (como atualização do board sem push, processo single-worker e colisões de ID, ou cards pulando na tela durante votação rápida).</p>
+      <p>Copie e cole o <strong>Prompt 3</strong> para fechar essas decisões e finalizar o brief:</p>
+      <pre><code>Mantenha o escopo estritamente mínimo para a v1 com estas decisões:
+- Rotas de API e Sincronização: Trave `GET /` (serve `static/index.html`), `GET /api/cards`, `POST /api/cards` e `POST /api/cards/{card_id}/upvote`. Chame `GET /api/cards` ao carregar a página, criar card e votar, contando com o refresh padrão do navegador para leitores passivos (sem timers de polling em segundo plano).
+- Modelo de Processo e IDs: Execute o Uvicorn estritamente com um único worker (`--workers 1`) e use IDs inteiros sequenciais (`1, 2, 3...`), aceitando abas desatualizadas se o servidor efêmero reiniciar.
+- Ordenação, Validação e Memória: Renderize os cards em ordem estável de criação (sem reordenação dinâmica nos cliques de `+1` para que os cards nunca pulem sob o cursor), valide `category` ("Went Well", "To Improve", "Action Items") e `text` com espaços removidos nas pontas de 1..280 caracteres no Pydantic (rejeitando strings vazias ou só com espaços com HTTP 422), e dispense limites rígidos de quantidade de cards para um time confiável de 20 pessoas.
+
+Por favor, registre essas decisões em `concepts_brief.md` e finalize o brief.</code></pre>
+      <p>Quando as opções de próximo passo aparecerem, clique em <strong><code>Proceed to egm-draft (Initialize formal design document)</code></strong> se o botão for exibido, ou siga direto para o <strong>Passo 3</strong> e rode <code>/egm:egm-draft</code>.</p>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 3: Redigir a Especificação (/egm:egm-draft)" duration="10">
+      <p>Agora que <code>concepts_brief.md</code> está salvo no disco, você vai usar <code>/egm:egm-draft</code> para transformar o brief em uma especificação formal de engenharia (<code>docs/designs/retropulse.md</code>).</p>
+
+      <h2>1. Inicie o Fluxo de Redação</h2>
+      <p>Se você ainda não iniciou o <code>egm-draft</code> pelo botão ao final do Passo 2, copie e cole o <strong>Prompt 4</strong> no chat do Antigravity:</p>
+      <pre><code>/egm:egm-draft</code></pre>
+      <p>O Elephant detecta e lê automaticamente <code>concepts_brief.md</code> do disco e pede confirmação para começar. Se pedir confirmação no chat, responda:</p>
+      <pre><code>Sim, prossiga com a redação a partir de concepts_brief.md.</code></pre>
+
+      <h2>2. Revise e Aprove as 4 Seções da Especificação</h2>
+      <p>Em vez de despejar um documento gigante no chat, <code>/egm:egm-draft</code> escreve <strong><code>design_draft.md</code></strong> seção por seção, pausando após cada checkpoint para manter você no controle.</p>
+      <p>Em cada checkpoint, clique em <strong><code>Review</code></strong> (ou abra <strong><code>design_draft.md</code></strong>) para inspecionar o que foi escrito no disco, selecione <strong><code>1. Approve [Section] and proceed to next section</code></strong> e clique em <strong><code>Submit</code></strong>:</p>
+      <ol>
+        <li><strong>Checkpoint 1 &mdash; <code>Overview &amp; Goals</code></strong>:<br>
+        Escreve <code>## Overview</code>, <code>## The Problem</code>, <code>## Goals</code>, <code>## Non-Goals</code> e <code>## Critical User Journeys (CUJs)</code> (verifique se exclusão de cards e autores estão listados em <code>Non-Goals</code>).</li>
+        <li><strong>Checkpoint 2 &mdash; <code>Technical Plan</code></strong>:<br>
+        Adiciona <code>## Technical Plan (Architecture)</code>, documentando os endpoints FastAPI (<code>GET /api/cards</code>, <code>POST /api/cards</code>, <code>POST /api/cards/{card_id}/upvote</code>), o modelo Pydantic (<code>max_length=280</code>), armazenamento em memória e <code>static/index.html</code>.</li>
+        <li><strong>Checkpoint 3 &mdash; <code>Alternatives Considered</code></strong>:<br>
+        Adiciona <code>## Alternatives Considered</code>, registrando por que <strong>Golang / Node.js</strong> e <strong>SQLite / bancos externos</strong> foram rejeitados em favor de Python (<code>uv</code> + FastAPI) e estado em memória.</li>
+        <li><strong>Checkpoint 4 &mdash; <code>Detailed Implementation</code></strong>:<br>
+        Adiciona <code>## Detailed Implementation Plan</code>, listando <strong>cada arquivo exato a criar</strong> (<code>pyproject.toml</code>, <code>main.py</code>, <code>static/index.html</code>) junto com o <code>### Verification Plan</code> (comandos <code>uv</code>)&mdash;ainda com <strong>zero código de produção</strong> escrito.</li>
+      </ol>
+
+      <aside class="special">
+        <p><strong>Os botões de aprovação não apareceram?</strong><br>
+        Se o agente concluir uma seção sem exibir os botões clicáveis, basta copiar e colar este prompt no chat:</p>
+        <pre><code>Aprove esta seção e prossiga para a próxima seção.</code></pre>
+      </aside>
+
+      <h2>3. Salve a Especificação em <code>docs/designs/</code></h2>
+      <p>Após o quarto checkpoint, o Elephant reconcilia <code>design_draft.md</code> com <code>concepts_brief.md</code> e pergunta onde salvar a especificação final. Selecione <strong><code>Save to detected directory: docs/designs/</code></strong> se aparecer como botão, ou responda no chat:</p>
+      <pre><code>Salve a especificação finalizada em docs/designs/retropulse.md.</code></pre>
+      <p>Sua especificação agora está salva no disco em <code>docs/designs/retropulse.md</code>.</p>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 4: Revisão Sem Estado com Goldfish (/egm:egm-review)" duration="10">
+      <p>Por que o Elephant não deve simplesmente revisar sua própria especificação? Porque o Elephant carrega todo o histórico de conversa e os vieses implícitos dos Passos 2 e 3.</p>
+      <p>Agora você vai invocar <code>/egm:egm-review</code> para disparar <strong>subagentes Goldfish sem estado</strong>, com <strong>zero histórico de conversa</strong>. Eles enxergam apenas <code>docs/designs/retropulse.md</code>.</p>
+
+      <h2>1. Execute <code>/egm:egm-review</code></h2>
+      <p>Copie e cole o <strong>Prompt 5</strong> (ajustando o nome do arquivo se sua spec tiver sido salva com outro nome dentro de <code>docs/designs/</code>):</p>
+      <pre><code>/egm:egm-review docs/designs/retropulse.md</code></pre>
+
+      <h2>2. Informe o Contexto dos Goldfish</h2>
+      <p>Como este é um projeto novo sem arquivos de código ainda, quando o agente perguntar se você deseja fornecer arquivos extras de <code>GoldfishContext</code>, copie e cole o <strong>Prompt 6</strong>:</p>
+      <pre><code>Prossiga sem arquivos de contexto adicionais.</code></pre>
+
+      <h2>3. Escolha o Modo de Execução da Revisão</h2>
+      <p>O EGM apresenta um menu com 4 presets:</p>
+      <ul>
+        <li><em>Interactive review with all review rubrics</em> (roda todos os 5 estágios com pausas)</li>
+        <li><em>Consolidated report with all review rubrics</em> (roda todos os 5 estágios sem interrupção)</li>
+        <li><em>Feature spec only</em> (roda os Estágios 5&ndash;8 sobre arquitetura)</li>
+        <li><em>Implementation plan only</em> (roda o Estágio 9 sobre prontidão de implementação)</li>
+      </ul>
+      <p>Para este workshop de 1 hora, selecione:</p>
+      <ul>
+        <li><strong><code>Implementation plan only (evaluate design for implementation readiness)</code></strong></li>
+      </ul>
+
+      <aside class="special">
+        <p><strong>O que acontece no Estágio 9?</strong><br>
+        O EGM cria subagentes isolados (<code>egm-implementation-readiness</code>, <code>egm-codebase-details</code> e <code>egm-style</code>) em contextos limpos para verificar se o seu <code>## Detailed Implementation Plan</code> em <code>docs/designs/retropulse.md</code> está claro e completo o bastante para um agente de código sem contexto implementar sem precisar adivinhar.</p>
+      </aside>
+
+      <h2>4. Resolva os Apontamentos e Finalize a Spec</h2>
+      <p>Quando a revisão Goldfish termina, ela gera <code>implementation_readiness_report.md</code> e exibe um menu de checkpoint:</p>
+      <ol>
+        <li>Selecione <strong><code>2. Resolve findings with agent (evaluate findings, propose fixes, and apply approved edits)</code></strong> e clique em <strong><code>Submit</code></strong>.</li>
+        <li>O agente compila as correções propostas em <code>goldfish_review_report.md</code>. Copie e cole a resposta abaixo para aplicar todas as correções na sua spec:</li>
+      </ol>
+      <pre><code>auto accept</code></pre>
+      <p>Assim que as correções forem aplicadas (se o agente perguntar como prosseguir), selecione <strong><code>Conclude review and finalize document</code></strong>.</p>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 5: Construir a Aplicação a Partir da Spec Aprovada" duration="10">
+      <p>Olhe o seu workspace: agora você tem uma especificação verificada e autocontida em <code>docs/designs/retropulse.md</code> definindo <code>uv</code>, <code>fastapi</code>, <code>uvicorn</code>, <code>main.py</code>, <code>static/index.html</code>, as rotas da API e as regras de validação (<code>max_length=280</code>).</p>
+      <p>Como tudo está documentado em <code>docs/designs/retropulse.md</code>, <strong>você não precisa repetir sua stack nem os requisitos no prompt de implementação.</strong></p>
+
+      <h2>1. Implemente a Spec com Uma Única Frase</h2>
+      <p>Copie e cole o <strong>Prompt 7</strong> no chat do Antigravity:</p>
+      <pre><code>Implemente docs/designs/retropulse.md e inicie o servidor local na porta 8000 com --reload.</code></pre>
+      <p>Observe o que o Antigravity faz de forma autônoma a partir dessa única frase:</p>
+      <ol>
+        <li>Lê <code>docs/designs/retropulse.md</code>.</li>
+        <li>Inicializa o projeto Python com <code>uv</code> (<code>pyproject.toml</code>) e instala <code>fastapi</code> e <code>uvicorn</code>.</li>
+        <li>Cria <code>main.py</code> com o armazenamento em memória, validação Pydantic (<code>max_length=280</code>) e endpoints REST.</li>
+        <li>Cria <code>static/index.html</code> com o layout de 3 colunas (<em>Went Well</em>, <em>To Improve</em>, <em>Action Items</em>).</li>
+        <li>Sobe o servidor com <code>uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload</code>.</li>
+      </ol>
+
+      <h2>2. Teste o RetroPulse no Navegador</h2>
+      <ol>
+        <li>Abra <a href="http://localhost:8000" target="_blank">http://localhost:8000</a> no seu navegador.</li>
+        <li>Adicione um card em <strong>Went Well</strong>, <strong>To Improve</strong> e <strong>Action Items</strong>.</li>
+        <li>Clique no botão <strong>Upvote (<code>+1</code>)</strong> em um card e confirme que o contador incrementa imediatamente.</li>
+      </ol>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 6: Detectar Drift Spec vs. Código (/egm:egm-drift-report)" duration="10">
+      <p>Na engenharia do mundo real, especificações costumam envelhecer no instante em que alguém faz uma edição manual rápida no código ou faz &ldquo;vibe coding&rdquo; de uma feature urgente em um novo chat sem atualizar o documento de design.</p>
+      <p>O EGM resolve isso com <strong><code>/egm:egm-drift-report</code></strong>, que audita suas especificações versionadas (<code>docs/designs/</code>) contra o código-fonte real.</p>
+
+      <h2>1. Verifique o Baseline Sem Drift</h2>
+      <p>Primeiro, confirme que sua implementação v1 está alinhada a <code>docs/designs/retropulse.md</code>. Copie e cole o <strong>Prompt 8</strong>:</p>
+      <pre><code>/egm:egm-drift-report docs/designs/</code></pre>
+      <p>Abra o arquivo <code>{YYYY-MM-DD}_DRIFT_REPORT.md</code> gerado. Como a aplicação foi construída estritamente a partir de <code>docs/designs/retropulse.md</code>, o relatório indica:</p>
+      <ul>
+        <li><strong><code>No drift detected.</code></strong></li>
+      </ul>
+
+      <h2>2. Crie o Drift #1: Uma Edição Manual Silenciosa de 1 Linha</h2>
+      <p>Vamos simular um desenvolvedor alterando silenciosamente uma regra de validação no código:</p>
+      <ol>
+        <li>Abra <code>main.py</code> no editor do Antigravity App.</li>
+        <li>Encontre o limite máximo de caracteres do texto do card (<code>280</code>) no modelo Pydantic ou na validação.</li>
+        <li>Altere manualmente <code>280</code> para <strong><code>50</code></strong> e salve <code>main.py</code>.</li>
+      </ol>
+
+      <h2>3. Crie o Drift #2: &ldquo;Vibe Coding&rdquo; de Uma Nova Feature em Outra Conversa</h2>
+      <p>Agora vamos simular um pedido urgente em que um desenvolvedor pula o SDD e pede direto para a IA em um novo chat:</p>
+      <ol>
+        <li>Clique em <strong><code>+ New Conversation</code></strong> (ou abra uma nova thread de chat) no Antigravity App.</li>
+        <li>Copie e cole o <strong>Prompt 9</strong> na nova conversa:</li>
+      </ol>
+      <pre><code>Em main.py e static/index.html, adicione um campo opcional "author" (com padrão "Anonymous") em cada card e exiba-o na interface do card, e adicione um botão "Clear Board" na interface apoiado por um endpoint DELETE /api/cards.</code></pre>
+      <p>Atualize <a href="http://localhost:8000" target="_blank">http://localhost:8000</a> no navegador&mdash;você verá o novo campo <strong>Author</strong> e o botão <strong>Clear Board</strong> funcionando na tela.</p>
+
+      <h2>4. Rode <code>/egm:egm-drift-report</code> para Pegar os Dois Drifts!</h2>
+      <p>Agora execute o detector de drift copiando e colando o <strong>Prompt 10</strong>:</p>
+      <pre><code>/egm:egm-drift-report docs/designs/</code></pre>
+      <p>Abra <code>{YYYY-MM-DD}_DRIFT_REPORT.md</code>! O EGM compara <code>docs/designs/retropulse.md</code> contra <code>main.py</code> e <code>static/index.html</code> e pega <strong>as duas</strong> divergências em flagrante:</p>
+      <ol>
+        <li><strong>Drift de Lógica / Validação</strong>: <code>main.py</code> aplica limite de <code>50</code> caracteres no texto do card em vez dos <code>280</code> caracteres especificados em <code>docs/designs/retropulse.md</code>.</li>
+        <li><strong>Drift de Feature e Modelo Não Documentados</strong>: <code>main.py</code> e <code>static/index.html</code> incluem um campo <code>author</code> e um endpoint <code>DELETE /api/cards</code> (&ldquo;Clear Board&rdquo;) não documentados que contradizem os <code>Non-Goals</code> da especificação v1.</li>
+      </ol>
+
+      <h2>5. Reconcilie Especificação e Código</h2>
+      <p>No EGM, quando um drift é detectado, o arquiteto humano decide se reverte o código ou atualiza a spec. Aqui, queremos <strong>corrigir o bug acidental de <code>50</code> caracteres</strong> de volta para <code>280</code>, enquanto <strong>adotamos oficialmente as novas features <code>author</code> e <code>Clear Board</code></strong> na especificação.</p>
+      <p>Copie e cole o <strong>Prompt 11</strong>:</p>
+      <pre><code>Reconcilie o drift entre docs/designs/retropulse.md e o código-fonte:
+1. Em main.py (e static/index.html se aplicável), restaure o tamanho máximo do texto do card de volta para 280 caracteres conforme a especificação.
+2. Atualize docs/designs/retropulse.md para documentar oficialmente o campo opcional "author" (padrão "Anonymous") e a funcionalidade "Clear Board" com DELETE /api/cards.
+3. Rode novamente /egm:egm-drift-report docs/designs/ para confirmar que não resta nenhum drift.</code></pre>
+      <p>Inspecione <code>{YYYY-MM-DD}_DRIFT_REPORT.md</code>&mdash;sua especificação e seu código estão novamente 100% sincronizados (<code>No drift detected.</code>)!</p>
+
+      <aside class="special">
+        <p><strong>Como Adicionar Features em Produção <em>Sem</em> Causar Drift</strong><br>
+        Neste passo, quebramos a regra de propósito (&ldquo;código primeiro, spec depois&rdquo;) para ver o <code>/egm:egm-drift-report</code> pegar o desvio. No dia a dia real, inverta a ordem para evitar drift:</p>
+        <ol>
+          <li><strong>(Apenas repos legados)</strong> Rode <code>/egm:egm-bootstrap</code> uma vez para mapear pastas sem documentação em contratos <code>README.md</code>.</li>
+          <li><strong>Spec primeiro:</strong> Atualize <code>docs/designs/retropulse.md</code> (ou crie uma nova spec com <code>/egm:egm-draft</code>) <em>antes</em> de escrever código.</li>
+          <li><strong>Revisão com contexto de código:</strong> Rode <code>/egm:egm-review</code> passando os arquivos existentes (<code>main.py</code>, <code>static/index.html</code>) como <code>GoldfishContext</code>.</li>
+          <li><strong>Implemente e verifique:</strong> Gere o código a partir da spec atualizada e rode <code>/egm:egm-drift-report</code> como gate de verificação.</li>
+        </ol>
+      </aside>
+    </google-codelab-step>
+
+    <google-codelab-step label="Passo 7: (Bônus Opcional) Containerizar e Fazer Deploy no Cloud Run" duration="5">
+      <aside class="warning">
+        <p><strong>Passo Opcional:</strong> Fazer deploy real exige um <strong>Projeto no Google Cloud</strong> com faturamento ativo. Mesmo sem um projeto GCP, você pode executar a primeira parte deste passo para atualizar sua spec e gerar um <code>Dockerfile</code> de produção localmente!</p>
+      </aside>
+
+      <p>Antes de publicar o RetroPulse no <a href="https://cloud.google.com/run/docs/quickstarts/build-and-deploy/deploy-python-fastapi-service" target="_blank">Google Cloud Run</a>, vamos aplicar três <a href="https://cloud.google.com/run/docs/tips/general" target="_blank">boas práticas de desenvolvimento e segurança do Cloud Run</a>:</p>
+      <ul>
+        <li><strong>Atualize a spec primeiro</strong>: Documente a containerização em <code>docs/designs/retropulse.md</code> antes de criar o <code>Dockerfile</code> para manter a spec como Fonte Única da Verdade.</li>
+        <li><strong>Mantenha o container pequeno e non-root</strong>: Use um <strong>Dockerfile multi-stage</strong> que instala dependências no estágio builder e copia apenas a aplicação para uma imagem mínima non-root <a href="https://github.com/GoogleContainerTools/distroless" target="_blank">Google Distroless</a> (sem shell nem gerenciador de pacotes no container em execução).</li>
+        <li><strong>Use uma Service Account dedicada</strong>: Execute o serviço com identidade mínima própria em vez da Service Account padrão do Compute Engine.</li>
+      </ul>
+
+      <aside class="special">
+        <p><strong>Dica &mdash; Ferramentas Cloud e MCP no Antigravity:</strong> Ative o pacote oficial <a href="https://antigravity.google/docs/build-with-google" target="_blank">Google Cloud Developer</a> (<strong>Settings &gt; Customizations &gt; Build with Google Plugins</strong>) para dar ao agente skills oficiais de Cloud Run, IAM e containers&mdash;ou conecte o <a href="https://cloud.google.com/run/docs/use-cloud-run-mcp" target="_blank">Cloud Run MCP server</a> para fazer deploy e inspecionar serviços via MCP.</p>
+      </aside>
+
+      <h2>1. Containerize e Faça Deploy com o Antigravity</h2>
+      <p>Copie e cole o <strong>Prompt 12</strong> no Antigravity (substitua <code>YOUR_GCP_PROJECT_ID</code> e <code>YOUR_REGION</code>&mdash;por exemplo, <code>southamerica-east1</code> ou <code>us-central1</code>&mdash;caso vá fazer deploy real):</p>
+      <pre><code>Atualize docs/designs/retropulse.md primeiro e depois gere um Dockerfile multi-stage leve de produção (usando uv no estágio builder e uma imagem de runtime Python Google Distroless non-root escutando em PORT=8080).
+
+Se eu for fazer deploy real no Google Cloud Run (Project ID: YOUR_GCP_PROJECT_ID, Region: YOUR_REGION), crie uma Service Account dedicada com privilégio mínimo para o RetroPulse e faça o deploy do serviço passo a passo.</code></pre>
+
+      <h2>Parabéns!</h2>
+      <p>Você construiu uma aplicação web completa do zero usando <strong>Spec-Driven Development (SDD)</strong> no <strong>Google Antigravity</strong> com o <strong>Elephant-Goldfish Model (EGM)</strong>&mdash;fazendo brainstorm com o Elephant, revisando com subagentes Goldfish sem estado, construindo a partir de uma especificação única e detectando drift de código automaticamente com <code>/egm:egm-drift-report</code>.</p>
+    </google-codelab-step>
+
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script>
+    (function () {
+      if (localStorage.getItem('codelab-code-theme') === 'light') {
+        document.body.classList.add('code-light');
+      }
+
+      function enhanceCodeBlocks() {
+        document.querySelectorAll('google-codelab-step pre').forEach(function (pre) {
+          if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) {
+            return;
+          }
+          var wrapper = document.createElement('div');
+          wrapper.className = 'code-block-wrapper';
+          pre.parentNode.insertBefore(wrapper, pre);
+
+          var actions = document.createElement('div');
+          actions.className = 'code-block-actions';
+
+          var themeBtn = document.createElement('button');
+          themeBtn.type = 'button';
+          themeBtn.className = 'code-action-btn';
+          themeBtn.title = 'Alternar tema claro/escuro';
+          themeBtn.setAttribute('aria-label', 'Alternar tema claro ou escuro do bloco de código');
+          themeBtn.innerHTML = '<i class="material-icons">brightness_medium</i>';
+          themeBtn.addEventListener('click', function () {
+            var isLight = document.body.classList.toggle('code-light');
+            localStorage.setItem('codelab-code-theme', isLight ? 'light' : 'dark');
+          });
+
+          var copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'code-action-btn';
+          copyBtn.title = 'Copiar trecho';
+          copyBtn.setAttribute('aria-label', 'Copiar trecho');
+          copyBtn.innerHTML = '<i class="material-icons">content_copy</i>';
+          copyBtn.addEventListener('click', function () {
+            var text = (pre.querySelector('code') || pre).textContent;
+            navigator.clipboard.writeText(text).then(function () {
+              copyBtn.classList.add('copied');
+              copyBtn.title = 'Copiado!';
+              copyBtn.innerHTML = '<i class="material-icons">check</i>';
+              setTimeout(function () {
+                copyBtn.classList.remove('copied');
+                copyBtn.title = 'Copiar trecho';
+                copyBtn.innerHTML = '<i class="material-icons">content_copy</i>';
+              }, 1500);
+            });
+          });
+
+          actions.appendChild(themeBtn);
+          actions.appendChild(copyBtn);
+          wrapper.appendChild(actions);
+          wrapper.appendChild(pre);
+        });
+      }
+
+      var codelab = document.querySelector('google-codelab');
+      if (codelab && codelab.hasAttribute('google-codelab-ready')) {
+        enhanceCodeBlocks();
+      } else {
+        window.addEventListener('google-codelab-ready', enhanceCodeBlocks);
+        window.addEventListener('load', enhanceCodeBlocks);
+      }
+    })();
+  </script>
+</body>
+</html>
